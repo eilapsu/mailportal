@@ -245,7 +245,7 @@
                 <th class="py-3.5 px-4">Password</th>
                 <th onclick="toggleSort('services')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-100/80 hover:text-sky-700 transition group">
                   <div class="inline-flex items-center gap-1.5">
-                    <span>บริการ / หมดอายุ</span>
+                    <span>หมดอายุ</span>
                     <span id="sort-icon-services" class="text-sky-600"></span>
                   </div>
                 </th>
@@ -1063,108 +1063,25 @@
       const formattedDate = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : service.expiryDate;
 
       let badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      let statusLabel = `หมดอายุ ${formattedDate}`;
+      let statusLabel = `exp ${formattedDate}`;
 
       if (diffDays < 0) {
         badgeClass = 'bg-rose-50 text-rose-700 border-rose-200';
-        statusLabel = `หมดอายุแล้ว (${formattedDate})`;
+        statusLabel = `exp ${formattedDate} (หมดอายุ)`;
       } else if (diffDays <= 30) {
         badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
-        statusLabel = `เหลือ ${diffDays} วัน (${formattedDate})`;
+        statusLabel = `exp ${formattedDate} (${diffDays}d)`;
       }
 
       return `
-        <div class="inline-flex flex-col px-2.5 py-1 rounded-lg text-xs border ${badgeClass}">
+        <div class="inline-flex flex-col px-2.5 py-1 rounded-lg text-xs border ${badgeClass} whitespace-nowrap">
           <span class="font-semibold leading-tight">${escapeHtml(service.name)}</span>
-          <span class="text-[10px] opacity-90 mt-0.5">${statusLabel}</span>
+          <span class="text-[10px] opacity-90 mt-0.5 leading-tight">${statusLabel}</span>
         </div>`;
     }
 
     function renderTable(accounts) {
-      const tbody = document.getElementById('accounts-table-body');
-      const emptyState = document.getElementById('empty-state');
-      const adminMode = isAdmin();
-      tbody.innerHTML = '';
-
-      if (accounts.length === 0) {
-        emptyState.classList.remove('hidden');
-        return;
-      }
-      emptyState.classList.add('hidden');
-
-      accounts.forEach(item => {
-        const isPassVisible = !!visiblePasswords[item.id];
-        const maskedPass = '••••••••';
-
-        // 1. Subscribed Services HTML
-        let servicesHtml = '<div class="flex flex-wrap items-center gap-1.5">';
-        if (item.services && item.services.length > 0) {
-          item.services.forEach(svc => {
-            servicesHtml += getExpiryBadgeHtml(svc);
-          });
-        } else {
-          servicesHtml += '<span class="text-xs text-slate-400">-</span>';
-        }
-        servicesHtml += '</div>';
-
-        // 2. Users HTML
-        let usersHtml = '<div class="flex flex-wrap items-center gap-1.5">';
-        item.users.forEach((user, idx) => {
-          if (idx === 0) {
-            usersHtml += `
-              <span title="ผู้ใช้งานหลัก" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-600 text-white shadow-2xs">
-                <i data-lucide="crown" class="w-3 h-3 text-amber-300"></i>
-                ${escapeHtml(user)}
-              </span>`;
-          } else {
-            usersHtml += `
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200/80">
-                ${escapeHtml(user)}
-              </span>`;
-          }
-        });
-        // แสดงปุ่ม + จัดการ User เฉพาะ Admin
-        if (adminMode) {
-          usersHtml += `
-            <button onclick="openUsersModal('${item.id}')" title="จัดการ / สลับผู้ใช้งานหลัก"
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-600 hover:bg-sky-100 border border-sky-200 transition">
-              <i data-lucide="user-cog" class="w-3 h-3"></i> จัดการ
-            </button>`;
-        }
-        usersHtml += '</div>';
-
-        // 3. Docs HTML
-        let docsHtml = '<div class="flex flex-wrap items-center gap-1.5">';
-        if (item.docs && item.docs.length > 0) {
-          item.docs.forEach((doc, idx) => {
-            const pillClass = PILL_STYLES[idx % PILL_STYLES.length];
-            docsHtml += `
-              <a href="${escapeHtml(doc.url)}" target="_blank" rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition ${pillClass}">
-                <i data-lucide="file-text" class="w-3 h-3"></i>
-                <span class="max-w-[120px] truncate">${escapeHtml(doc.name)}</span>
-              </a>`;
-          });
-        } else {
-          docsHtml += '<span class="text-xs text-slate-400">-</span>';
-        }
-        docsHtml += '</div>';
-
-        // 4. Actions Column (เฉพาะ Admin)
-        const actionsTd = adminMode ? `
-          <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
-            <div class="inline-flex items-center gap-1">
-              <button onclick="openAccountModal('${item.id}')" title="แก้ไขข้อมูล"
-                class="p-1.5 text-slate-500 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition">
-                <i data-lucide="pencil" class="w-4 h-4"></i>
-              </button>
-              <button onclick="confirmDeleteAccount('${item.id}', '${escapeJs(item.account)}')" title="ลบบัญชี"
-                class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </td>` : '';
-
+// ... existing code ... -->
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50/70 transition';
         tr.innerHTML = `
@@ -1172,7 +1089,6 @@
             <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/70">
               ${escapeHtml(item.account)}
             </span>
-            <div class="text-[11px] text-slate-400 mt-1">${escapeHtml(item.id)}</div>
           </td>
 
           <td class="py-3.5 px-4 align-top">
