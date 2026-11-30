@@ -1721,7 +1721,25 @@
       const tbody = document.getElementById('auth-users-tbody');
       tbody.innerHTML = '';
 
-      authUsersList.forEach(u => {
+      // จัดเรียง: กลุ่ม Admin อยู่บนเสมอ (ให้ username 'admin' อยู่บนสุด) และเรียงย่อยตามตัวอักษร username
+      const sortedUsers = [...authUsersList].sort((a, b) => {
+        const isAAdmin = a.role === 'Admin';
+        const isBAdmin = b.role === 'Admin';
+
+        if (isAAdmin && !isBAdmin) return -1;
+        if (!isAAdmin && isBAdmin) return 1;
+
+        // หากอยู่ในกลุ่ม Admin เหมือนกัน ให้บัญชี 'admin' หลักอยู่บนสุดเสมอ
+        if (isAAdmin && isBAdmin) {
+          if (a.username.toLowerCase() === 'admin') return -1;
+          if (b.username.toLowerCase() === 'admin') return 1;
+        }
+
+        // เรียงลำดับย่อยตามตัวอักษรของ Username (A -> Z)
+        return a.username.localeCompare(b.username, 'en', { sensitivity: 'base' });
+      });
+
+      sortedUsers.forEach(u => {
         const isRoleAdmin = u.role === 'Admin';
         let scopeBadgeHtml = '';
         if (isRoleAdmin || !u.allowedAccounts || u.allowedAccounts === 'ALL') {
