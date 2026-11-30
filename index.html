@@ -1081,7 +1081,93 @@
     }
 
     function renderTable(accounts) {
-// ... existing code ... -->
+      const tbody = document.getElementById('accounts-table-body');
+      const emptyState = document.getElementById('empty-state');
+      tbody.innerHTML = '';
+
+      if (accounts.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      const adminMode = isAdmin();
+
+      accounts.forEach(item => {
+        const isPassVisible = !!visiblePasswords[item.id];
+        const maskedPass = '••••••••';
+
+        // 1. Subscribed Services HTML
+        let servicesHtml = '';
+        if (item.services && item.services.length > 0) {
+          servicesHtml = `<div class="flex flex-wrap gap-1.5">${item.services.map(s => getExpiryBadgeHtml(s)).join('')}</div>`;
+        } else {
+          servicesHtml = `<span class="text-xs text-slate-400">-</span>`;
+        }
+
+        // 2. Users Pills HTML (คนแรกเด่นกว่า)
+        let usersHtml = '';
+        if (item.users && item.users.length > 0) {
+          const pills = item.users.map((u, idx) => {
+            if (idx === 0) {
+              return `
+                <span title="ผู้ใช้งานหลัก" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-600 text-white shadow-2xs">
+                  <i data-lucide="crown" class="w-3 h-3 text-amber-300"></i>
+                  ${escapeHtml(u)}
+                </span>`;
+            }
+            return `
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200/70">
+                ${escapeHtml(u)}
+              </span>`;
+          }).join('');
+
+          const manageBtn = adminMode ? `
+            <button onclick="openUsersModal('${item.id}')" title="จัดการ / สลับผู้ใช้งานหลัก"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-600 hover:bg-sky-100 border border-sky-200/70 transition">
+              <i data-lucide="user-cog" class="w-3 h-3"></i> จัดการ
+            </button>` : '';
+
+          usersHtml = `<div class="flex flex-wrap items-center gap-1.5">${pills}${manageBtn}</div>`;
+        } else {
+          usersHtml = adminMode ? `
+            <button onclick="openUsersModal('${item.id}')"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-50 text-slate-500 hover:bg-sky-50 hover:text-sky-600 border border-dashed border-slate-300 transition">
+              <i data-lucide="plus" class="w-3 h-3"></i> เพิ่มผู้ใช้งาน
+            </button>` : `<span class="text-xs text-slate-400">-</span>`;
+        }
+
+        // 3. Document Links Pills HTML
+        let docsHtml = '';
+        if (item.docs && item.docs.length > 0) {
+          docsHtml = `<div class="flex flex-wrap gap-1.5">` + item.docs.map((doc, idx) => {
+            const style = PILL_STYLES[idx % PILL_STYLES.length];
+            return `
+              <a href="${escapeHtml(doc.url)}" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition ${style}">
+                <i data-lucide="file-text" class="w-3 h-3 shrink-0"></i>
+                <span class="truncate max-w-[110px]">${escapeHtml(doc.name)}</span>
+              </a>`;
+          }).join('') + `</div>`;
+        } else {
+          docsHtml = `<span class="text-xs text-slate-400">-</span>`;
+        }
+
+        // 4. Actions Column (แสดงเฉพาะ Admin)
+        const actionsTd = adminMode ? `
+          <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button onclick="openAccountModal('${item.id}')" title="แก้ไขข้อมูล"
+                class="p-1.5 text-slate-500 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="confirmDeleteAccount('${item.id}', '${escapeJs(item.account)}')" title="ลบบัญชี"
+                class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </td>` : '';
+
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50/70 transition';
         tr.innerHTML = `
