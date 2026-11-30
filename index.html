@@ -229,12 +229,32 @@
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50/80 border-b border-[#E2E8F0] text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                <th class="py-3.5 px-4">Account</th>
-                <th class="py-3.5 px-4">Email</th>
+              <tr class="bg-slate-50/80 border-b border-[#E2E8F0] text-xs font-semibold text-slate-600 uppercase tracking-wider select-none">
+                <th onclick="toggleSort('account')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-100/80 hover:text-sky-700 transition group">
+                  <div class="inline-flex items-center gap-1.5">
+                    <span>Account</span>
+                    <span id="sort-icon-account" class="text-slate-400 group-hover:text-sky-600"></span>
+                  </div>
+                </th>
+                <th onclick="toggleSort('email')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-100/80 hover:text-sky-700 transition group">
+                  <div class="inline-flex items-center gap-1.5">
+                    <span>Email</span>
+                    <span id="sort-icon-email" class="text-slate-400 group-hover:text-sky-600"></span>
+                  </div>
+                </th>
                 <th class="py-3.5 px-4">Password</th>
-                <th class="py-3.5 px-4">บริการ/หมดอายุ</th>
-                <th class="py-3.5 px-4">Users (ผู้ใช้งานร่วมกัน)</th>
+                <th onclick="toggleSort('services')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-100/80 hover:text-sky-700 transition group">
+                  <div class="inline-flex items-center gap-1.5">
+                    <span>บริการ / หมดอายุ</span>
+                    <span id="sort-icon-services" class="text-sky-600"></span>
+                  </div>
+                </th>
+                <th onclick="toggleSort('users')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-100/80 hover:text-sky-700 transition group">
+                  <div class="inline-flex items-center gap-1.5">
+                    <span>Users (ผู้ใช้งานร่วมกัน)</span>
+                    <span id="sort-icon-users" class="text-slate-400 group-hover:text-sky-600"></span>
+                  </div>
+                </th>
                 <th class="py-3.5 px-4">Link เอกสาร</th>
                 <th id="th-actions" class="py-3.5 px-4 text-right">จัดการ</th>
               </tr>
@@ -474,23 +494,51 @@
                 class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-sky-500">
             </div>
             <div>
-              <label class="block text-[11px] font-medium text-slate-600 mb-1">รหัสผ่าน (Password) <span class="text-rose-500">*</span></label>
-              <input type="text" id="auth-password" required placeholder="กำหนดรหัสผ่าน"
-                class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-sky-500">
-            </div>
-            <div>
               <label class="block text-[11px] font-medium text-slate-600 mb-1">ชื่อที่แสดง (Display Name) <span class="text-rose-500">*</span></label>
               <input type="text" id="auth-displayname" required placeholder="เช่น ก้อง (ทีมวิจัย)"
                 class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-sky-500">
             </div>
             <div>
               <label class="block text-[11px] font-medium text-slate-600 mb-1">ระดับสิทธิ์ (Role)</label>
-              <select id="auth-role" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-sky-500">
+              <select id="auth-role" onchange="toggleAuthAccessScope()" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-sky-500">
                 <option value="Viewer">Viewer (ดูข้อมูลได้อย่างเดียว)</option>
                 <option value="Admin">Admin (เพิ่ม/ลบ/แก้ไขได้ทั้งหมด)</option>
               </select>
             </div>
           </div>
+
+          <!-- กำหนดขอบเขตบัญชีที่มองเห็นได้ (แสดงเมื่อเลือก Role = Viewer) -->
+          <div id="auth-access-scope-box" class="pt-2 border-t border-slate-200/80 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-[11px] font-semibold text-slate-700">สิทธิ์การมองเห็นบัญชีอีเมลกลาง:</label>
+              <div class="flex items-center gap-3 text-xs">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="auth-access-mode" value="ALL" checked onchange="toggleAuthAccountCheckboxes()" class="text-sky-600 focus:ring-sky-500">
+                  <span class="text-slate-700">เห็นทุกบัญชี (ALL)</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="auth-access-mode" value="SELECTED" onchange="toggleAuthAccountCheckboxes()" class="text-sky-600 focus:ring-sky-500">
+                  <span class="text-slate-700">เลือกเฉพาะบางบัญชี</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- กล่องเลือกบัญชีรายตัว -->
+            <div id="auth-accounts-selector" class="hidden bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 pb-1 border-b border-slate-100">
+                <span>ติ๊กเลือกบัญชีอีเมลที่อนุญาตให้ผู้ใช้นี้มองเห็น:</span>
+                <div class="flex gap-2">
+                  <button type="button" onclick="setAllAccountCheckboxes(true)" class="text-sky-600 hover:underline">เลือกทั้งหมด</button>
+                  <span>|</span>
+                  <button type="button" onclick="setAllAccountCheckboxes(false)" class="text-slate-500 hover:underline">ล้างทั้งหมด</button>
+                </div>
+              </div>
+              <div id="auth-accounts-checkboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-1">
+                <!-- Rendered by JS -->
+              </div>
+            </div>
+          </div>
+
           <div class="flex justify-end pt-1">
             <button type="submit" class="px-4 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium rounded-lg transition flex items-center gap-1.5">
               <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
@@ -508,6 +556,7 @@
                 <th class="py-2.5 px-3">ชื่อที่แสดง</th>
                 <th class="py-2.5 px-3">รหัสผ่าน</th>
                 <th class="py-2.5 px-3">สิทธิ์ (Role)</th>
+                <th class="py-2.5 px-3">บัญชีที่เข้าถึงได้</th>
                 <th class="py-2.5 px-3 text-right">จัดการ</th>
               </tr>
             </thead>
@@ -578,7 +627,7 @@
     // นำ Web App URL ที่ได้จากการ Deploy Google Apps Script มาวางใส่ในเครื่องหมายคำพูดด้านล่างนี้
     // ตัวอย่าง: 'https://script.google.com/macros/s/AKfycbx.../exec'
     // =========================================================================
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxZX9yDtkJNo1q3SyG8df5QpsGICBPHsmf5igm4Uj6IYmh4zd7iEx7LdFUSgwcUyfEMDA/exec';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzlRPOB5eqEYaaVCT4-Yv0u58V_2-7z3p3uejLqIf66jHmZ0EfEYyoqlMAV8cut5U3ebw/exec';
 
     // ตรวจสอบสภาพแวดล้อมการทำงาน (Apps Script / GitHub Pages API / Preview Mock)
     const isGasEnvironment = typeof google !== 'undefined' && google.script && google.script.run;
@@ -586,8 +635,8 @@
 
     // ข้อมูลจำลองสำหรับทดสอบในหน้า Preview
     let mockAuthUsers = [
-      { username: 'admin', password: '1234', displayName: 'ผู้ดูแลระบบ EILA (Preview)', role: 'Admin' },
-      { username: 'staff', password: '1234', displayName: 'ทีมงานทั่วไป (ดูอย่างเดียว)', role: 'Viewer' }
+      { username: 'admin', password: '1234', displayName: 'ผู้ดูแลระบบ EILA (Preview)', role: 'Admin', allowedAccounts: 'ALL' },
+      { username: 'staff', password: '1234', displayName: 'ทีมงานทั่วไป (ดูเฉพาะ eiladata)', role: 'Viewer', allowedAccounts: 'ACC-001' }
     ];
 
     let mockDatabase = [
@@ -651,12 +700,25 @@
               const [username, password] = args;
               const found = mockAuthUsers.find(u => u.username === username && u.password === password);
               if (found) {
-                resolve({ success: true, user: { username: found.username, displayName: found.displayName, role: found.role } });
+                resolve({ success: true, user: { username: found.username, displayName: found.displayName, role: found.role, allowedAccounts: found.allowedAccounts || 'ALL' } });
               } else {
                 resolve({ success: false, message: 'ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง (ทดสอบ: admin/1234 หรือ staff/1234)' });
               }
             } else if (fnName === 'getAccounts') {
-              resolve({ success: true, data: JSON.parse(JSON.stringify(mockDatabase)) });
+              const [reqUser, reqRole] = args;
+              let list = JSON.parse(JSON.stringify(mockDatabase));
+              if (reqRole !== 'Admin' && reqUser) {
+                const uObj = mockAuthUsers.find(u => u.username === reqUser);
+                if (uObj && uObj.allowedAccounts && uObj.allowedAccounts !== 'ALL') {
+                  if (uObj.allowedAccounts === 'NONE') {
+                    list = [];
+                  } else {
+                    const allowedIds = uObj.allowedAccounts.split(',').map(s => s.trim());
+                    list = list.filter(acc => allowedIds.includes(acc.id));
+                  }
+                }
+              }
+              resolve({ success: true, data: list });
             } else if (fnName === 'saveAccount') {
               const [payload] = args;
               const uploadedDocs = (payload.newFiles || []).map(f => ({
@@ -708,11 +770,12 @@
             } else if (fnName === 'saveAuthUser') {
               const [uObj] = args;
               const idx = mockAuthUsers.findIndex(u => u.username === uObj.username);
+              const allowedVal = uObj.role === 'Admin' ? 'ALL' : (uObj.allowedAccounts || 'ALL');
               if (idx !== -1) {
                 if (uObj.isNew) return resolve({ success: false, message: 'Username นี้มีอยู่แล้ว' });
-                mockAuthUsers[idx] = { username: uObj.username, password: uObj.password, displayName: uObj.displayName, role: uObj.role };
+                mockAuthUsers[idx] = { username: uObj.username, password: uObj.password, displayName: uObj.displayName, role: uObj.role, allowedAccounts: allowedVal };
               } else {
-                mockAuthUsers.push({ username: uObj.username, password: uObj.password, displayName: uObj.displayName, role: uObj.role });
+                mockAuthUsers.push({ username: uObj.username, password: uObj.password, displayName: uObj.displayName, role: uObj.role, allowedAccounts: allowedVal });
               }
               resolve({ success: true, message: 'บันทึกผู้ใช้งานสำเร็จ' });
             } else if (fnName === 'deleteAuthUser') {
@@ -737,6 +800,7 @@
     // State Management
     let currentUser = null;
     let allAccounts = [];
+    let currentSort = { key: 'services', direction: 'asc' }; // Default: เรียงตามบริการ/วันหมดอายุ (ใกล้หมดอายุขึ้นก่อน)
     let visiblePasswords = {}; // { [id]: boolean }
     let formExistingDocs = []; // [{ name, url }]
     let formPendingFiles = []; // [{ docTitle, fileName, mimeType, base64 }]
@@ -850,7 +914,7 @@
     async function fetchAccounts(isManualRefresh = false) {
       showLoader(isManualRefresh ? 'กำลังรีเฟรชข้อมูลล่าสุด...' : 'กำลังโหลดข้อมูลบัญชีอีเมล...');
       try {
-        const res = await callBackend('getAccounts');
+        const res = await callBackend('getAccounts', [currentUser.username, currentUser.role]);
         hideLoader();
         if (res.success) {
           allAccounts = res.data;
@@ -883,8 +947,92 @@
         return matchAccount || matchEmail || matchUsers || matchServices;
       });
 
-      document.getElementById('total-accounts-count').textContent = filtered.length;
-      renderTable(filtered);
+      const sorted = sortAccountsList(filtered);
+      updateSortIcons();
+      document.getElementById('total-accounts-count').textContent = sorted.length;
+      renderTable(sorted);
+    }
+
+    function toggleSort(key) {
+      if (currentSort.key === key) {
+        currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+      } else {
+        currentSort.key = key;
+        currentSort.direction = 'asc';
+      }
+      filterAccounts();
+    }
+
+    function updateSortIcons() {
+      const sortableKeys = ['account', 'email', 'services', 'users'];
+      sortableKeys.forEach(k => {
+        const el = document.getElementById(`sort-icon-${k}`);
+        if (!el) return;
+        if (currentSort.key === k) {
+          el.className = 'text-sky-600';
+          el.innerHTML = currentSort.direction === 'asc'
+            ? '<i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>'
+            : '<i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>';
+        } else {
+          el.className = 'text-slate-300 group-hover:text-sky-500';
+          el.innerHTML = '<i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>';
+        }
+      });
+    }
+
+    /**
+     * หาวันที่หมดอายุที่เร็วที่สุดของบัญชีนั้น (สำหรับจัดเรียงคอลัมน์ บริการ / หมดอายุ)
+     */
+    function getServiceSortValue(item) {
+      const svcs = item.services || [];
+      if (svcs.length === 0) return { priority: 3, timestamp: Infinity, name: '' };
+
+      let minTimestamp = Infinity;
+      svcs.forEach(s => {
+        if (s.expiryDate) {
+          const t = new Date(s.expiryDate).getTime();
+          if (!isNaN(t) && t < minTimestamp) minTimestamp = t;
+        }
+      });
+
+      // ลำดับความสำคัญ:
+      // 1 = มีบริการและมีวันหมดอายุ (เรียงตามวันที่ใกล้หมดอายุก่อน)
+      // 2 = มีบริการแต่ไม่ได้ระบุวันหมดอายุ (เรียงตามชื่อบริการ)
+      // 3 = ยังไม่มีบริการใดๆ (อยู่ท้ายสุดเสมอ)
+      if (minTimestamp !== Infinity) {
+        return { priority: 1, timestamp: minTimestamp, name: svcs[0].name || '' };
+      }
+      return { priority: 2, timestamp: Infinity, name: svcs[0].name || '' };
+    }
+
+    function sortAccountsList(list) {
+      const dir = currentSort.direction === 'asc' ? 1 : -1;
+      return [...list].sort((a, b) => {
+        if (currentSort.key === 'services') {
+          const valA = getServiceSortValue(a);
+          const valB = getServiceSortValue(b);
+          if (valA.priority !== valB.priority) {
+            // รายการที่ไม่มีบริการ (priority 3) ให้อยู่ล่างสุดเสมอ
+            if (valA.priority === 3) return 1;
+            if (valB.priority === 3) return -1;
+            return (valA.priority - valB.priority) * dir;
+          }
+          if (valA.priority === 1 && valA.timestamp !== valB.timestamp) {
+            return (valA.timestamp - valB.timestamp) * dir;
+          }
+          return valA.name.localeCompare(valB.name, 'th') * dir;
+        }
+
+        if (currentSort.key === 'users') {
+          const uA = (a.users && a.users[0]) ? a.users[0] : '\uffff';
+          const uB = (b.users && b.users[0]) ? b.users[0] : '\uffff';
+          return uA.localeCompare(uB, 'th') * dir;
+        }
+
+        const strA = String(a[currentSort.key] || '');
+        const strB = String(b[currentSort.key] || '');
+        return strA.localeCompare(strB, 'th') * dir;
+      });
     }
 
     function clearSearch() {
@@ -1166,7 +1314,7 @@
     }
 
     function addDocUrlRow() {
-      formExistingDocs.push({ name: 'คู่มือใช้งานอีเมล', url: '' });
+      formExistingDocs.push({ name: 'คู่มือการใช้งาน', url: '' });
       renderFormDocsList();
     }
 
@@ -1446,8 +1594,61 @@
     }
 
     // ==================== AUTH USERS MANAGEMENT MODAL (ADMIN) ====================
+    function renderAuthAccountCheckboxes(selectedIds = []) {
+      const container = document.getElementById('auth-accounts-checkboxes');
+      container.innerHTML = '';
+
+      if (allAccounts.length === 0) {
+        container.innerHTML = '<div class="col-span-2 text-[11px] text-slate-400 py-2 text-center">ยังไม่มีรายการบัญชีอีเมลในระบบ</div>';
+        return;
+      }
+
+      allAccounts.forEach(acc => {
+        const isChecked = selectedIds.includes(acc.id);
+        const label = document.createElement('label');
+        label.className = 'flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-200/80 hover:bg-sky-50/50 cursor-pointer transition';
+        label.innerHTML = `
+          <input type="checkbox" name="auth-allowed-acc" value="${escapeHtml(acc.id)}" ${isChecked ? 'checked' : ''}
+            class="rounded text-sky-600 focus:ring-sky-500">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-medium text-slate-800 truncate">${escapeHtml(acc.account)}</div>
+            <div class="text-[10px] text-slate-500 truncate">${escapeHtml(acc.email)}</div>
+          </div>
+        `;
+        container.appendChild(label);
+      });
+    }
+
+    function toggleAuthAccessScope() {
+      const role = document.getElementById('auth-role').value;
+      const scopeBox = document.getElementById('auth-access-scope-box');
+      if (role === 'Admin') {
+        scopeBox.classList.add('hidden');
+      } else {
+        scopeBox.classList.remove('hidden');
+        toggleAuthAccountCheckboxes();
+      }
+    }
+
+    function toggleAuthAccountCheckboxes() {
+      const mode = document.querySelector('input[name="auth-access-mode"]:checked')?.value || 'ALL';
+      const selectorBox = document.getElementById('auth-accounts-selector');
+      if (mode === 'SELECTED') {
+        selectorBox.classList.remove('hidden');
+      } else {
+        selectorBox.classList.add('hidden');
+      }
+    }
+
+    function setAllAccountCheckboxes(checked) {
+      document.querySelectorAll('input[name="auth-allowed-acc"]').forEach(cb => {
+        cb.checked = checked;
+      });
+    }
+
     function openAuthUsersModal() {
       if (!isAdmin()) return;
+      renderAuthAccountCheckboxes([]);
       resetAuthUserForm();
       const modal = document.getElementById('auth-users-modal');
       modal.classList.remove('hidden');
@@ -1469,6 +1670,8 @@
       document.getElementById('auth-form-title').textContent = 'เพิ่มบัญชีผู้เข้าใช้งานใหม่';
       document.getElementById('auth-submit-text').textContent = 'บันทึกผู้ใช้งาน';
       document.getElementById('auth-form-cancel-edit').classList.add('hidden');
+      renderAuthAccountCheckboxes([]);
+      toggleAuthAccessScope();
     }
 
     function editAuthUser(username) {
@@ -1484,6 +1687,17 @@
       document.getElementById('auth-form-title').textContent = `แก้ไขผู้ใช้งาน: ${user.username}`;
       document.getElementById('auth-submit-text').textContent = 'อัปเดตข้อมูล';
       document.getElementById('auth-form-cancel-edit').classList.remove('hidden');
+
+      const allowed = user.allowedAccounts || 'ALL';
+      if (allowed === 'ALL') {
+        document.querySelector('input[name="auth-access-mode"][value="ALL"]').checked = true;
+        renderAuthAccountCheckboxes([]);
+      } else {
+        document.querySelector('input[name="auth-access-mode"][value="SELECTED"]').checked = true;
+        const selectedIds = allowed === 'NONE' ? [] : allowed.split(',').map(s => s.trim());
+        renderAuthAccountCheckboxes(selectedIds);
+      }
+      toggleAuthAccessScope();
     }
 
     async function fetchAuthUsers() {
@@ -1509,6 +1723,23 @@
 
       authUsersList.forEach(u => {
         const isRoleAdmin = u.role === 'Admin';
+        let scopeBadgeHtml = '';
+        if (isRoleAdmin || !u.allowedAccounts || u.allowedAccounts === 'ALL') {
+          scopeBadgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">เห็นทุกบัญชี (ALL)</span>`;
+        } else if (u.allowedAccounts === 'NONE') {
+          scopeBadgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200/70">ไม่เห็นบัญชีใดเลย</span>`;
+        } else {
+          const ids = u.allowedAccounts.split(',').map(s => s.trim()).filter(Boolean);
+          const names = ids.map(id => {
+            const found = allAccounts.find(a => a.id === id);
+            return found ? found.account : id;
+          });
+          scopeBadgeHtml = `
+            <div class="flex flex-wrap gap-1 max-w-[180px]">
+              ${names.map(n => `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/80 text-[10px] font-medium">${escapeHtml(n)}</span>`).join('')}
+            </div>`;
+        }
+
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50';
         tr.innerHTML = `
@@ -1522,6 +1753,7 @@
               ${escapeHtml(u.role)}
             </span>
           </td>
+          <td class="py-2.5 px-3">${scopeBadgeHtml}</td>
           <td class="py-2.5 px-3 text-right whitespace-nowrap">
             <button type="button" onclick="editAuthUser('${escapeJs(u.username)}')" title="แก้ไข"
               class="p-1 text-slate-500 hover:text-sky-600 rounded">
@@ -1544,12 +1776,26 @@
       e.preventDefault();
       if (!isAdmin()) return;
 
+      const selectedRole = document.getElementById('auth-role').value;
+      const accessMode = document.querySelector('input[name="auth-access-mode"]:checked')?.value || 'ALL';
+      let allowedAccountsVal = 'ALL';
+
+      if (selectedRole !== 'Admin' && accessMode === 'SELECTED') {
+        const checkedIds = Array.from(document.querySelectorAll('input[name="auth-allowed-acc"]:checked')).map(cb => cb.value);
+        if (checkedIds.length === 0) {
+          showToast('กรุณาเลือกบัญชีอีเมลอย่างน้อย 1 บัญชี หรือเลือก "เห็นทุกบัญชี (ALL)"', 'error');
+          return;
+        }
+        allowedAccountsVal = checkedIds.join(', ');
+      }
+
       const userObj = {
         isNew: document.getElementById('auth-is-new').value === 'true',
         username: document.getElementById('auth-username').value.trim().toLowerCase(),
         password: document.getElementById('auth-password').value.trim(),
         displayName: document.getElementById('auth-displayname').value.trim(),
-        role: document.getElementById('auth-role').value
+        role: selectedRole,
+        allowedAccounts: allowedAccountsVal
       };
 
       if (userObj.username.includes('@') || userObj.username.includes(' ')) {
