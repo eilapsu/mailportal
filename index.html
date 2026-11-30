@@ -627,7 +627,7 @@
     // นำ Web App URL ที่ได้จากการ Deploy Google Apps Script มาวางใส่ในเครื่องหมายคำพูดด้านล่างนี้
     // ตัวอย่าง: 'https://script.google.com/macros/s/AKfycbx.../exec'
     // =========================================================================
-    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzlRPOB5eqEYaaVCT4-Yv0u58V_2-7z3p3uejLqIf66jHmZ0EfEYyoqlMAV8cut5U3ebw/exec';
+    const GAS_WEB_APP_URL = '';
 
     // ตรวจสอบสภาพแวดล้อมการทำงาน (Apps Script / GitHub Pages API / Preview Mock)
     const isGasEnvironment = typeof google !== 'undefined' && google.script && google.script.run;
@@ -802,6 +802,7 @@
     let allAccounts = [];
     let currentSort = { key: 'services', direction: 'asc' }; // Default: เรียงตามบริการ/วันหมดอายุ (ใกล้หมดอายุขึ้นก่อน)
     let visiblePasswords = {}; // { [id]: boolean }
+    let visibleAuthPasswords = {}; // { [username]: boolean }
     let formExistingDocs = []; // [{ name, url }]
     let formPendingFiles = []; // [{ docTitle, fileName, mimeType, base64 }]
     let formServices = [];     // [{ name, expiryDate }]
@@ -1719,6 +1720,11 @@
       }
     }
 
+    function toggleAuthPassword(username) {
+      visibleAuthPasswords[username] = !visibleAuthPasswords[username];
+      renderAuthUsersTable();
+    }
+
     function renderAuthUsersTable() {
       const tbody = document.getElementById('auth-users-tbody');
       tbody.innerHTML = '';
@@ -1743,6 +1749,7 @@
 
       sortedUsers.forEach(u => {
         const isRoleAdmin = u.role === 'Admin';
+        const isPassVisible = !!visibleAuthPasswords[u.username];
         let scopeBadgeHtml = '';
         if (isRoleAdmin || !u.allowedAccounts || u.allowedAccounts === 'ALL') {
           scopeBadgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">เห็นทุกบัญชี (ALL)</span>`;
@@ -1765,7 +1772,17 @@
         tr.innerHTML = `
           <td class="py-2.5 px-3 font-medium text-slate-800">${escapeHtml(u.username)}</td>
           <td class="py-2.5 px-3 text-slate-700">${escapeHtml(u.displayName)}</td>
-          <td class="py-2.5 px-3 font-mono text-slate-500">${escapeHtml(u.password)}</td>
+          <td class="py-2.5 px-3">
+            <div class="inline-flex items-center gap-1.5">
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-slate-50 border border-slate-200/70 text-slate-700 min-w-[80px]">
+                ${isPassVisible ? escapeHtml(u.password) : '••••••••'}
+              </span>
+              <button type="button" onclick="toggleAuthPassword('${escapeJs(u.username)}')" title="${isPassVisible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}"
+                class="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded transition">
+                <i data-lucide="${isPassVisible ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </td>
           <td class="py-2.5 px-3">
             <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${
               isRoleAdmin ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-600'
