@@ -581,10 +581,6 @@
       }
     }
 
-    document.getElementById('login-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const username = document.getElementById('login-username').value.trim();
-      const password = document.getElementById('login-password').value.trim();
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const username = document.getElementById('login-username').value.trim();
@@ -907,6 +903,17 @@
           <span class="flex-1 text-xs text-emerald-800 truncate px-1">
             รออัปโหลด: <strong>${escapeHtml(fileObj.fileName)}</strong>
           </span>
+          <button type="button" onclick="formPendingFiles.splice(${idx}, 1); renderFormDocsList();"
+            class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        container.appendChild(row);
+      });
+
+      lucide.createIcons();
+    }
+
     document.getElementById('account-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const id = document.getElementById('form-account-id').value;
@@ -1080,8 +1087,6 @@
       lucide.createIcons();
     }
 
-    function saveUsersFromModal() {
-      if (!activeUserModalAccountId) return;
     async function saveUsersFromModal() {
       if (!activeUserModalAccountId) return;
       showLoader('กำลังอัปเดตรายชื่อผู้ใช้งาน...');
