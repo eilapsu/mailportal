@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>EILA Mail-Portal | ระบบจัดการบัญชีอีเมลกลาง</title>
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+          },
+          colors: {
+            slateBg: '#F8FAFC',
+            borderLight: '#E2E8F0',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: #F8FAFC;
+      color: #1E293B;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Global Loading Overlay -->
+  <div id="global-loader" class="fixed inset-0 bg-slate-900/20 backdrop-blur-[1px] z-50 hidden items-center justify-center">
+    <div class="bg-white px-6 py-4 rounded-2xl shadow-lg border border-slate-200 flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
+      <span id="loader-text" class="text-sm font-medium text-slate-700">กำลังประมวลผล...</span>
+    </div>
+  </div>
+
+  <!-- ==================== 1. LOGIN VIEW ==================== -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-8">
+      <div class="flex flex-col items-center text-center mb-8">
+        <div class="w-14 h-14 bg-sky-50 border border-sky-100 rounded-2xl flex items-center justify-center text-sky-600 mb-4 shadow-xs">
+          <i data-lucide="mail-check" class="w-7 h-7"></i>
+        </div>
+        <span class="px-3 py-1 bg-sky-50 text-sky-600 text-xs font-medium rounded-full mb-2">
+          EILA Internal Portal
+        </span>
+        <h1 class="text-2xl font-bold text-slate-800">EILA Mail-Portal</h1>
+        <p class="text-sm text-slate-500 mt-1">ระบบจัดการบัญชีอีเมลกลางและสิทธิ์การใช้งาน</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">ชื่อผู้ใช้งาน (Username)</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <i data-lucide="user" class="w-4 h-4"></i>
+            </span>
+            <input type="text" id="login-username" required placeholder="กรอกชื่อผู้ใช้งาน"
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1.5">รหัสผ่าน (Password)</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </span>
+            <input type="password" id="login-password" required placeholder="กรอกรหัสผ่าน"
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition">
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-lg p-3 flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="login-error-msg">ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง</span>
+        </div>
+
+        <button type="submit"
+          class="w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-medium text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2 mt-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          เข้าสู่ระบบ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 2. DASHBOARD VIEW ==================== -->
+  <div id="dashboard-view" class="hidden flex-1 flex flex-col">
+    
+    <!-- Top Navbar -->
+    <header class="bg-white border-b border-[#E2E8F0] sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <!-- Left Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-sky-500 rounded-xl flex items-center justify-center text-white shadow-xs">
+            <i data-lucide="mail" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="font-bold text-slate-800 leading-tight">EILA Mail-Portal</div>
+            <div class="text-xs text-slate-500">ระบบจัดการบัญชีอีเมลกลาง</div>
+          </div>
+        </div>
+
+        <!-- Right User Info & Logout -->
+        <div class="flex items-center gap-3">
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200/80 rounded-xl">
+            <div class="w-6 h-6 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center text-xs font-semibold">
+              <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+            </div>
+            <span id="nav-display-name" class="text-xs font-medium text-slate-700">ผู้ใช้งาน</span>
+          </div>
+          <button onclick="handleLogout()"
+            class="px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-100 rounded-xl transition flex items-center gap-1.5">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>ออกจากระบบ</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5 flex-1">
+      
+      <!-- Header Card -->
+      <div class="bg-white rounded-xl border border-[#E2E8F0] p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-sky-50 text-sky-600 mb-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+            Admin / Team Portal
+          </span>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-800">ระบบจัดการบัญชีอีเมลกลาง</h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">ตรวจสอบรายชื่อผู้ใช้งานร่วมกัน จัดการรหัสผ่าน และเข้าถึงเอกสารคู่มือของแต่ละบริการ</p>
+        </div>
+
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button onclick="fetchAccounts(true)"
+            class="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-sm font-medium transition flex items-center gap-2">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-slate-500"></i>
+            <span>รีเฟรชข้อมูล</span>
+          </button>
+          <button onclick="openAccountModal()"
+            class="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-sm font-medium shadow-xs transition flex items-center gap-2">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>เพิ่มบัญชีใหม่</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary & Search Bar Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+        <!-- Left Box (25% -> 1 col of 4) -->
+        <div class="bg-white rounded-xl border border-[#E2E8F0] p-4 flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="text-xs text-slate-500 font-medium">จำนวนบัญชีทั้งหมด</div>
+            <div class="text-xl font-bold text-slate-800 mt-0.5">
+              <span id="total-accounts-count">0</span> <span class="text-sm font-normal text-slate-500">บัญชี</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Box (75% -> 3 cols of 4) -->
+        <div class="lg:col-span-3 bg-white rounded-xl border border-[#E2E8F0] p-4 flex items-center">
+          <div class="relative w-full">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+              <i data-lucide="search" class="w-5 h-5"></i>
+            </span>
+            <input type="text" id="search-input" oninput="filterAccounts()"
+              placeholder="ค้นหาจากชื่อ Account (เช่น Canva, Zoom), อีเมล หรือชื่อผู้ใช้งานร่วมกัน..."
+              class="w-full pl-11 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition">
+            <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+              <i data-lucide="x-circle" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Table Card -->
+      <div class="bg-white rounded-xl border border-[#E2E8F0] overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-[#E2E8F0] text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                <th class="py-3.5 px-4">Account</th>
+                <th class="py-3.5 px-4">Email</th>
+                <th class="py-3.5 px-4">Password</th>
+                <th class="py-3.5 px-4">Users (ผู้ใช้งานร่วมกัน)</th>
+                <th class="py-3.5 px-4">Link เอกสาร</th>
+                <th class="py-3.5 px-4 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="accounts-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Rows injected by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden py-14 px-4 text-center">
+          <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="inbox" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-sm font-medium text-slate-700">ไม่พบข้อมูลบัญชีอีเมล</h3>
+          <p class="text-xs text-slate-500 mt-1">ลองเปลี่ยนคำค้นหา หรือกดปุ่ม "+ เพิ่มบัญชีใหม่" เพื่อเริ่มต้นใช้งาน</p>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ==================== 3. MODAL: ADD / EDIT ACCOUNT ==================== -->
+  <div id="account-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-[#E2E8F0] w-full max-w-xl max-h-[90vh] flex flex-col shadow-xl">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+            <i data-lucide="folder-plus" class="w-4 h-4"></i>
+          </div>
+          <h2 id="account-modal-title" class="text-base font-bold text-slate-800">เพิ่มบัญชีอีเมลกลางใหม่</h2>
+        </div>
+        <button onclick="closeAccountModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <form id="account-form" class="p-6 overflow-y-auto space-y-4 flex-1">
+        <input type="hidden" id="form-account-id">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">ชื่อระบบ / แพลตฟอร์ม (Account) <span class="text-rose-500">*</span></label>
+            <input type="text" id="form-account-name" required placeholder="เช่น Google Workspace, Canva, Zoom"
+              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">อีเมลกลาง (Email) <span class="text-rose-500">*</span></label>
+            <input type="email" id="form-email" required placeholder="example@eila.org"
+              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">รหัสผ่าน (Password) <span class="text-rose-500">*</span></label>
+          <div class="relative">
+            <input type="text" id="form-password" required placeholder="กรอกรหัสผ่านของบัญชี"
+              class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">
+            รายชื่อผู้ใช้งานร่วมกัน (Users)
+            <span class="text-slate-400 font-normal">(คั่นด้วยเครื่องหมายจุลภาค , โดยคนแรกคือผู้ใช้งานหลัก)</span>
+          </label>
+          <input type="text" id="form-users" placeholder="เช่น สมชาย, สมหญิง, วิชัย"
+            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500">
+        </div>
+
+        <!-- Documentation Links & File Upload Section -->
+        <div class="pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs font-semibold text-slate-700">เอกสารคู่มือ / ลิงก์อ้างอิง (บันทึกลง Google Drive)</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="addDocUrlRow()"
+                class="px-2.5 py-1 text-xs font-medium bg-sky-50 text-sky-600 hover:bg-sky-100 rounded-lg transition flex items-center gap-1">
+                <i data-lucide="link" class="w-3.5 h-3.5"></i> + เพิ่ม URL
+              </button>
+              <label class="px-2.5 py-1 text-xs font-medium bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-lg transition flex items-center gap-1 cursor-pointer">
+                <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i> + อัปโหลดไฟล์
+                <input type="file" id="doc-file-input" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" class="hidden" onchange="handleFileSelect(event)">
+              </label>
+            </div>
+          </div>
+
+          <!-- List of Attached Docs & Pending Uploads -->
+          <div id="form-docs-list" class="space-y-2">
+            <!-- Dynamic rows -->
+          </div>
+          <p id="no-docs-hint" class="text-xs text-slate-400 italic py-2">ยังไม่มีเอกสารแนบ (สามารถวาง URL หรืออัปโหลดไฟล์ PDF/รูปภาพเข้าโฟลเดอร์ Manual ได้)</p>
+        </div>
+      </form>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/50 rounded-b-2xl flex items-center justify-end gap-2">
+        <button type="button" onclick="closeAccountModal()"
+          class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">
+          ยกเลิก
+        </button>
+        <button type="submit" form="account-form"
+          class="px-5 py-2 text-sm font-medium bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-xs transition flex items-center gap-1.5">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          บันทึกข้อมูล
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. MODAL: MANAGE / SWAP USERS ==================== -->
+  <div id="users-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-[#E2E8F0] w-full max-w-md shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-slate-800">จัดการผู้ใช้งานร่วมกัน</h3>
+          <p id="users-modal-subtitle" class="text-xs text-slate-500 mt-0.5">บัญชี: -</p>
+        </div>
+        <button onclick="closeUsersModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Add new user input -->
+        <div class="flex gap-2">
+          <input type="text" id="new-user-name-input" placeholder="พิมพ์ชื่อผู้ใช้งานใหม่..."
+            onkeypress="if(event.key==='Enter'){event.preventDefault(); addUserInModal();}"
+            class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500">
+          <button type="button" onclick="addUserInModal()"
+            class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium rounded-xl transition flex items-center gap-1">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> เพิ่ม
+          </button>
+        </div>
+
+        <!-- Users List -->
+        <div>
+          <div class="text-xs font-medium text-slate-500 mb-2 flex items-center justify-between">
+            <span>รายชื่อปัจจุบัน (คนแรกคือผู้ใช้งานหลัก)</span>
+          </div>
+          <div id="users-modal-list" class="space-y-2 max-h-60 overflow-y-auto">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-2">
+        <button type="button" onclick="closeUsersModal()"
+          class="px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-200/70 rounded-xl transition">
+          ปิด
+        </button>
+        <button type="button" onclick="saveUsersFromModal()"
+          class="px-4 py-1.5 text-xs font-medium bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-xs transition flex items-center gap-1.5">
+          <i data-lucide="check" class="w-3.5 h-3.5"></i> บันทึกการเปลี่ยนแปลง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. MODAL: CONFIRM DELETE ==================== -->
+  <div id="delete-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-[#E2E8F0] w-full max-w-sm shadow-xl p-6 text-center">
+      <div class="w-12 h-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-bold text-slate-800">ยืนยันการลบบัญชี</h3>
+      <p id="delete-modal-msg" class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+        คุณต้องการลบบัญชีนี้ใช่หรือไม่?
+      </p>
+      <div class="flex items-center justify-center gap-2.5 mt-5">
+        <button type="button" onclick="closeDeleteModal()"
+          class="flex-1 py-2 px-4 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/70 rounded-xl transition">
+          ยกเลิก
+        </button>
+        <button type="button" id="confirm-delete-btn"
+          class="flex-1 py-2 px-4 text-xs font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs transition">
+          ลบบัญชี
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // [ตั้งค่าสำคัญสำหรับ GITHUB PAGES]
+    // นำ Web App URL ที่ได้จากการ Deploy Google Apps Script มาวางใส่ในเครื่องหมายคำพูดด้านล่างนี้
+    // ตัวอย่าง: 'https://script.google.com/macros/s/AKfycbx.../exec'
+    // =========================================================================
+    const GAS_WEB_APP_URL = '';
+
+    // ตรวจสอบสภาพแวดล้อมการทำงาน (Apps Script / GitHub Pages API / Preview Mock)
+    const isGasEnvironment = typeof google !== 'undefined' && google.script && google.script.run;
+    const isApiMode = !isGasEnvironment && GAS_WEB_APP_URL.trim().startsWith('http');
+
+    // ข้อมูลจำลองสำหรับทดสอบในหน้า Preview (จะใช้เฉพาะเมื่อยังไม่ได้ใส่ GAS_WEB_APP_URL)
+    let mockDatabase = [
+      {
+        id: 'ACC-001',
+        account: 'Google Workspace',
+        email: 'admin.team@eila.org',
+        password: 'Eila@2026#Workspace',
+        users: ['สมชาย ใจดี', 'สมหญิง รักเรียน', 'วิชัย พัฒนา'],
+        docs: [
+          { name: 'คู่มือตั้งค่า 2FA', url: 'https://drive.google.com' },
+          { name: 'นโยบายความปลอดภัย', url: 'https://drive.google.com' }
+        ],
+        updatedAt: '30/11/2026 10:30'
+      },
+      {
+        id: 'ACC-002',
+        account: 'Canva Pro Team',
+        email: 'design@eila.org',
+        password: 'CanvaDesign#99',
+        users: ['นภา ศิลป์สวย', 'กิตติ กราฟิก'],
+        docs: [
+          { name: 'Brand Guideline', url: 'https://drive.google.com' }
+        ],
+        updatedAt: '29/11/2026 15:45'
+      },
+      {
+        id: 'ACC-003',
+        account: 'Zoom Business',
+        email: 'meeting@eila.org',
+        password: 'ZoomHost@2026',
+        users: ['ประเสริฐ ประสานงาน', 'สมชาย ใจดี'],
+        docs: [],
+        updatedAt: '28/11/2026 09:15'
+      }
+    ];
+
+    /**
+     * ตัวกลางเรียกใช้ Backend (รองรับทั้ง Google Apps Script, GitHub Pages API และ Mock Mode)
+     */
+    function callBackend(fnName, args = []) {
+      return new Promise((resolve, reject) => {
+        if (isGasEnvironment) {
+          // 1. กรณีรันบน Google Apps Script โดยตรง
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)
+            [fnName](...args);
+        } else if (isApiMode) {
+          // 2. กรณีรันบน GitHub Pages (ยิง API ไปยัง Google Apps Script Web App URL)
+          fetch(GAS_WEB_APP_URL.trim(), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8' // ใช้ text/plain เพื่อเลี่ยง CORS Preflight (OPTIONS) ของ GAS
+            },
+            body: JSON.stringify({ action: fnName, args: args })
+          })
+            .then(response => {
+              if (!response.ok) throw new Error('HTTP Error: ' + response.status);
+              return response.json();
+            })
+            .then(resolve)
+            .catch(err => reject(new Error('เชื่อมต่อ API ไม่สำเร็จ กรุณาตรวจสอบ GAS_WEB_APP_URL และสิทธิ์ Deploy (Anyone): ' + err.message)));
+        } else {
+          // 3. โหมดจำลองสำหรับทดสอบหน้าจอ Preview
+          setTimeout(() => {
+            if (fnName === 'loginUser') {
+              const [username, password] = args;
+              if (username === 'admin' && password === '1234') {
+                resolve({
+                  success: true,
+                  user: { username: 'admin', displayName: 'ผู้ดูแลระบบ EILA (Preview)', role: 'Admin' }
+                });
+              } else {
+                resolve({ success: false, message: 'ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง (ทดสอบใช้ admin / 1234)' });
+              }
+            } else if (fnName === 'getAccounts') {
+              resolve({ success: true, data: JSON.parse(JSON.stringify(mockDatabase)) });
+            } else if (fnName === 'saveAccount') {
+              const [payload] = args;
+              const uploadedDocs = (payload.newFiles || []).map(f => ({
+                name: f.docTitle || f.fileName,
+                url: 'https://drive.google.com/drive/folders/1az4vCsQU860NzsJLvXGmguP8Q_2PffeN'
+              }));
+              const allDocs = [...(payload.existingDocs || []), ...uploadedDocs];
+
+              if (payload.id) {
+                const idx = mockDatabase.findIndex(a => a.id === payload.id);
+                if (idx !== -1) {
+                  mockDatabase[idx] = {
+                    ...mockDatabase[idx],
+                    account: payload.account,
+                    email: payload.email,
+                    password: payload.password,
+                    users: payload.users,
+                    docs: allDocs,
+                    updatedAt: 'เมื่อสักครู่ (Preview)'
+                  };
+                }
+                resolve({ success: true, message: 'อัปเดตข้อมูลบัญชีสำเร็จ (โหมด Preview)' });
+              } else {
+                const newId = 'ACC-' + String(mockDatabase.length + 1).padStart(3, '0');
+                mockDatabase.push({
+                  id: newId,
+                  account: payload.account,
+                  email: payload.email,
+                  password: payload.password,
+                  users: payload.users,
+                  docs: allDocs,
+                  updatedAt: 'เมื่อสักครู่ (Preview)'
+                });
+                resolve({ success: true, message: `เพิ่มบัญชีใหม่สำเร็จ (${newId}) (โหมด Preview)` });
+              }
+            } else if (fnName === 'updateAccountUsers') {
+              const [id, usersArray] = args;
+              const idx = mockDatabase.findIndex(a => a.id === id);
+              if (idx !== -1) mockDatabase[idx].users = usersArray;
+              resolve({ success: true, message: 'อัปเดตรายชื่อผู้ใช้งานสำเร็จ' });
+            } else if (fnName === 'deleteAccount') {
+              const [id] = args;
+              mockDatabase = mockDatabase.filter(a => a.id !== id);
+              resolve({ success: true, message: 'ลบบัญชีเรียบร้อยแล้ว' });
+            }
+          }, 400);
+        }
+      });
+    }
+
+    // State Management
+    let allAccounts = [];
+    let visiblePasswords = {}; // { [id]: boolean }
+    let formExistingDocs = []; // [{ name, url }]
+    let formPendingFiles = []; // [{ docTitle, fileName, mimeType, base64 }]
+    
+    // Users Modal State
+    let activeUserModalAccountId = null;
+    let activeUserModalList = [];
+
+    // Pastel colors for Document Pills
+    const PILL_STYLES = [
+      'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100',
+      'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100',
+      'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
+      'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100',
+      'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+    ];
+
+    // Initialize Icons & Auth Check on Load
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      checkSession();
+    });
+
+    // ==================== AUTHENTICATION ====================
+    function checkSession() {
+      const savedUser = sessionStorage.getItem('eila_portal_user');
+      if (savedUser) {
+        const user = JSON.parse(savedUser);
+        showDashboard(user);
+      } else {
+        document.getElementById('login-view').classList.remove('hidden');
+        document.getElementById('dashboard-view').classList.add('hidden');
+      }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value.trim();
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value.trim();
+      const errorBox = document.getElementById('login-error');
+      
+      errorBox.classList.add('hidden');
+      showLoader('กำลังตรวจสอบสิทธิ์เข้าใช้งาน...');
+
+      try {
+        const res = await callBackend('loginUser', [username, password]);
+        hideLoader();
+        if (res.success) {
+          sessionStorage.setItem('eila_portal_user', JSON.stringify(res.user));
+          showDashboard(res.user);
+          showToast('เข้าสู่ระบบสำเร็จ ยินดีต้อนรับ ' + res.user.displayName, 'success');
+        } else {
+          document.getElementById('login-error-msg').textContent = res.message;
+          errorBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        hideLoader();
+        document.getElementById('login-error-msg').textContent = 'เกิดข้อผิดพลาด: ' + err.message;
+        errorBox.classList.remove('hidden');
+      }
+    });
+
+    function showDashboard(user) {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+      document.getElementById('nav-display-name').textContent = `${user.displayName} (${user.role})`;
+      fetchAccounts(false);
+    }
+
+    function handleLogout() {
+      sessionStorage.removeItem('eila_portal_user');
+      document.getElementById('login-password').value = '';
+      checkSession();
+      showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
+    }
+
+    // ==================== DATA FETCHING & RENDERING ====================
+    async function fetchAccounts(isManualRefresh = false) {
+      showLoader(isManualRefresh ? 'กำลังรีเฟรชข้อมูลล่าสุด...' : 'กำลังโหลดข้อมูลบัญชีอีเมล...');
+      try {
+        const res = await callBackend('getAccounts');
+        hideLoader();
+        if (res.success) {
+          allAccounts = res.data;
+          filterAccounts();
+          if (isManualRefresh) showToast('อัปเดตข้อมูลล่าสุดเรียบร้อย', 'success');
+        } else {
+          showToast('โหลดข้อมูลไม่สำเร็จ: ' + res.message, 'error');
+        }
+      } catch (err) {
+        hideLoader();
+        showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
+      }
+    }
+
+    function filterAccounts() {
+      const query = document.getElementById('search-input').value.toLowerCase().trim();
+      const clearBtn = document.getElementById('clear-search-btn');
+      
+      if (query) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      const filtered = allAccounts.filter(item => {
+        const matchAccount = item.account.toLowerCase().includes(query);
+        const matchEmail = item.email.toLowerCase().includes(query);
+        const matchUsers = item.users.some(u => u.toLowerCase().includes(query));
+        return matchAccount || matchEmail || matchUsers;
+      });
+
+      document.getElementById('total-accounts-count').textContent = filtered.length;
+      renderTable(filtered);
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      filterAccounts();
+    }
+
+    function renderTable(accounts) {
+      const tbody = document.getElementById('accounts-table-body');
+      const emptyState = document.getElementById('empty-state');
+      tbody.innerHTML = '';
+
+      if (accounts.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      accounts.forEach(item => {
+        const isPassVisible = !!visiblePasswords[item.id];
+        const maskedPass = '••••••••';
+
+        // 1. Users HTML
+        let usersHtml = '<div class="flex flex-wrap items-center gap-1.5">';
+        item.users.forEach((user, idx) => {
+          if (idx === 0) {
+            // ผู้ใช้งานหลัก (เน้นสีเข้ม)
+            usersHtml += `
+              <span title="ผู้ใช้งานหลัก" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-600 text-white shadow-2xs">
+                <i data-lucide="crown" class="w-3 h-3 text-amber-300"></i>
+                ${escapeHtml(user)}
+              </span>`;
+          } else {
+            usersHtml += `
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200/80">
+                ${escapeHtml(user)}
+              </span>`;
+          }
+        });
+        // ปุ่ม + จัดการ/สลับ User
+        usersHtml += `
+          <button onclick="openUsersModal('${item.id}')" title="จัดการ / สลับผู้ใช้งานหลัก"
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-600 hover:bg-sky-100 border border-sky-200 transition">
+            <i data-lucide="user-cog" class="w-3 h-3"></i> จัดการ
+          </button>
+        </div>`;
+
+        // 2. Docs HTML
+        let docsHtml = '<div class="flex flex-wrap items-center gap-1.5">';
+        if (item.docs && item.docs.length > 0) {
+          item.docs.forEach((doc, idx) => {
+            const pillClass = PILL_STYLES[idx % PILL_STYLES.length];
+            docsHtml += `
+              <a href="${escapeHtml(doc.url)}" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium border transition ${pillClass}">
+                <i data-lucide="file-text" class="w-3 h-3"></i>
+                <span class="max-w-[120px] truncate">${escapeHtml(doc.name)}</span>
+              </a>`;
+          });
+        } else {
+          docsHtml += '<span class="text-xs text-slate-400">-</span>';
+        }
+        docsHtml += '</div>';
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70 transition';
+        tr.innerHTML = `
+          <td class="py-3.5 px-4 align-top">
+            <span class="inline-flex items-center px-3 py-1 rounded-lg text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200/70">
+              ${escapeHtml(item.account)}
+            </span>
+            <div class="text-[11px] text-slate-400 mt-1">${escapeHtml(item.id)}</div>
+          </td>
+
+          <td class="py-3.5 px-4 align-top">
+            <div class="flex items-center gap-2">
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400 shrink-0"></i>
+              <span class="text-slate-700 font-medium select-all">${escapeHtml(item.email)}</span>
+              <button onclick="copyText('${escapeJs(item.email)}', 'คัดลอกอีเมลแล้ว')" title="คัดลอกอีเมล"
+                class="p-1 text-slate-400 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </td>
+
+          <td class="py-3.5 px-4 align-top">
+            <div class="flex items-center gap-1.5">
+              <span class="font-mono text-xs px-2 py-1 rounded-md bg-slate-50 border border-slate-200/70 text-slate-700 min-w-[90px]">
+                ${isPassVisible ? escapeHtml(item.password) : maskedPass}
+              </span>
+              <button onclick="togglePassword('${item.id}')" title="${isPassVisible ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'}"
+                class="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition">
+                <i data-lucide="${isPassVisible ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="copyText('${escapeJs(item.password)}', 'คัดลอกรหัสผ่านแล้ว')" title="คัดลอกรหัสผ่าน"
+                class="p-1 text-slate-400 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </td>
+
+          <td class="py-3.5 px-4 align-top max-w-xs">
+            ${usersHtml}
+          </td>
+
+          <td class="py-3.5 px-4 align-top max-w-xs">
+            ${docsHtml}
+          </td>
+
+          <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button onclick="openAccountModal('${item.id}')" title="แก้ไขข้อมูล"
+                class="p-1.5 text-slate-500 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="confirmDeleteAccount('${item.id}', '${escapeJs(item.account)}')" title="ลบบัญชี"
+                class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      lucide.createIcons();
+    }
+
+    function togglePassword(id) {
+      visiblePasswords[id] = !visiblePasswords[id];
+      filterAccounts();
+    }
+
+    function copyText(text, successMsg) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(successMsg, 'success');
+      });
+    }
+
+    // ==================== ADD / EDIT ACCOUNT MODAL ====================
+    function openAccountModal(id = null) {
+      const modal = document.getElementById('account-modal');
+      const title = document.getElementById('account-modal-title');
+      document.getElementById('account-form').reset();
+      formExistingDocs = [];
+      formPendingFiles = [];
+
+      if (id) {
+        const item = allAccounts.find(a => a.id === id);
+        if (!item) return;
+        title.textContent = `แก้ไขบัญชี (${item.id})`;
+        document.getElementById('form-account-id').value = item.id;
+        document.getElementById('form-account-name').value = item.account;
+        document.getElementById('form-email').value = item.email;
+        document.getElementById('form-password').value = item.password;
+        document.getElementById('form-users').value = item.users.join(', ');
+        formExistingDocs = item.docs ? JSON.parse(JSON.stringify(item.docs)) : [];
+      } else {
+        title.textContent = 'เพิ่มบัญชีอีเมลกลางใหม่';
+        document.getElementById('form-account-id').value = '';
+      }
+
+      renderFormDocsList();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeAccountModal() {
+      const modal = document.getElementById('account-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function addDocUrlRow() {
+      formExistingDocs.push({ name: 'คู่มือการใช้งาน', url: '' });
+      renderFormDocsList();
+    }
+
+    function handleFileSelect(event) {
+      const files = Array.from(event.target.files);
+      if (!files.length) return;
+
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const base64Data = e.target.result.split(',')[1];
+          formPendingFiles.push({
+            docTitle: file.name.replace(/\.[^/.]+$/, ""), // ชื่อไฟล์ตัดนามสกุลเป็นชื่อปุ่มเริ่มต้น
+            fileName: file.name,
+            mimeType: file.type,
+            base64: base64Data
+          });
+          renderFormDocsList();
+        };
+        reader.readAsDataURL(file);
+      });
+      event.target.value = ''; // reset input
+    }
+
+    function renderFormDocsList() {
+      const container = document.getElementById('form-docs-list');
+      const hint = document.getElementById('no-docs-hint');
+      container.innerHTML = '';
+
+      if (formExistingDocs.length === 0 && formPendingFiles.length === 0) {
+        hint.classList.remove('hidden');
+        return;
+      }
+      hint.classList.add('hidden');
+
+      // 1. Existing / URL Docs
+      formExistingDocs.forEach((doc, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200';
+        row.innerHTML = `
+          <i data-lucide="link" class="w-4 h-4 text-sky-500 shrink-0 ml-1"></i>
+          <input type="text" placeholder="ชื่อเอกสาร" value="${escapeHtml(doc.name)}"
+            onchange="formExistingDocs[${idx}].name = this.value"
+            class="w-1/3 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-sky-500">
+          <input type="url" placeholder="https://drive.google.com/..." value="${escapeHtml(doc.url)}" required
+            onchange="formExistingDocs[${idx}].url = this.value"
+            class="flex-1 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-sky-500">
+          <button type="button" onclick="formExistingDocs.splice(${idx}, 1); renderFormDocsList();"
+            class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        container.appendChild(row);
+      });
+
+      // 2. Pending File Uploads
+      formPendingFiles.forEach((fileObj, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 bg-emerald-50/60 p-2 rounded-xl border border-emerald-200';
+        row.innerHTML = `
+          <i data-lucide="file-up" class="w-4 h-4 text-emerald-600 shrink-0 ml-1"></i>
+          <input type="text" placeholder="ชื่อปุ่มเอกสาร" value="${escapeHtml(fileObj.docTitle)}"
+            onchange="formPendingFiles[${idx}].docTitle = this.value"
+            class="w-1/3 px-2.5 py-1.5 bg-white border border-emerald-200 rounded-lg text-xs focus:outline-none focus:border-emerald-500">
+          <span class="flex-1 text-xs text-emerald-800 truncate px-1">
+            รออัปโหลด: <strong>${escapeHtml(fileObj.fileName)}</strong>
+          </span>
+    document.getElementById('account-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('form-account-id').value;
+      const account = document.getElementById('form-account-name').value.trim();
+      const email = document.getElementById('form-email').value.trim();
+      const password = document.getElementById('form-password').value.trim();
+      const usersRaw = document.getElementById('form-users').value;
+      const usersArray = usersRaw.split(',').map(u => u.trim()).filter(u => u !== '');
+
+      // กรองลิงก์ว่างออก
+      const validExistingDocs = formExistingDocs.filter(d => d.url.trim() !== '').map(d => ({
+        name: d.name.trim() || 'เอกสารคู่มือ',
+        url: d.url.trim()
+      }));
+
+      const payload = {
+        id: id || null,
+        account,
+        email,
+        password,
+        users: usersArray,
+        existingDocs: validExistingDocs,
+        newFiles: formPendingFiles
+      };
+
+      const loadingMsg = formPendingFiles.length > 0
+        ? 'กำลังอัปโหลดไฟล์เข้า Google Drive และบันทึกข้อมูล...'
+        : 'กำลังบันทึกข้อมูลบัญชี...';
+      
+      showLoader(loadingMsg);
+
+      try {
+        const res = await callBackend('saveAccount', [payload]);
+        hideLoader();
+        if (res.success) {
+          closeAccountModal();
+          showToast(res.message, 'success');
+          fetchAccounts(false);
+        } else {
+          showToast(res.message, 'error');
+        }
+      } catch (err) {
+        hideLoader();
+        showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
+      }
+    });
+
+    function confirmDeleteAccount(id, accountName) {
+      const modal = document.getElementById('delete-modal');
+      document.getElementById('delete-modal-msg').textContent = 
+        `ยืนยันการลบบัญชี "${accountName}" (${id}) ใช่หรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้`;
+      
+      const confirmBtn = document.getElementById('confirm-delete-btn');
+      confirmBtn.onclick = async () => {
+        closeDeleteModal();
+        showLoader('กำลังลบบัญชี...');
+        try {
+          const res = await callBackend('deleteAccount', [id]);
+          hideLoader();
+          if (res.success) {
+            showToast(res.message, 'success');
+            fetchAccounts(false);
+          } else {
+            showToast(res.message, 'error');
+          }
+        } catch (err) {
+          hideLoader();
+          showToast('ลบไม่สำเร็จ: ' + err.message, 'error');
+        }
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeDeleteModal() {
+      const modal = document.getElementById('delete-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // ==================== MANAGE / SWAP USERS MODAL ====================
+    function openUsersModal(id) {
+      const item = allAccounts.find(a => a.id === id);
+      if (!item) return;
+
+      activeUserModalAccountId = id;
+      activeUserModalList = [...item.users];
+      document.getElementById('users-modal-subtitle').textContent = `บัญชี: ${item.account} (${item.email})`;
+      document.getElementById('new-user-name-input').value = '';
+
+      renderUsersModalList();
+      const modal = document.getElementById('users-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeUsersModal() {
+      const modal = document.getElementById('users-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeUserModalAccountId = null;
+    }
+
+    function addUserInModal() {
+      const input = document.getElementById('new-user-name-input');
+      const name = input.value.trim();
+      if (!name) return;
+      activeUserModalList.push(name);
+      input.value = '';
+      renderUsersModalList();
+    }
+
+    function setPrimaryUserInModal(index) {
+      if (index <= 0 || index >= activeUserModalList.length) return;
+      const [selected] = activeUserModalList.splice(index, 1);
+      activeUserModalList.unshift(selected); // ย้ายไปตำแหน่งแรกสุด
+      renderUsersModalList();
+    }
+
+    function removeUserInModal(index) {
+      activeUserModalList.splice(index, 1);
+      renderUsersModalList();
+    }
+
+    function renderUsersModalList() {
+      const container = document.getElementById('users-modal-list');
+      container.innerHTML = '';
+
+      if (activeUserModalList.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl">ยังไม่มีรายชื่อผู้ใช้งาน</div>`;
+        return;
+      }
+
+      activeUserModalList.forEach((user, idx) => {
+        const isPrimary = idx === 0;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between px-3 py-2 rounded-xl border ${
+          isPrimary ? 'bg-sky-50/80 border-sky-200' : 'bg-white border-slate-200'
+        }`;
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center ${
+              isPrimary ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600'
+            }">
+              ${idx + 1}
+            </span>
+            <span class="text-sm font-medium ${isPrimary ? 'text-sky-900' : 'text-slate-700'}">
+              ${escapeHtml(user)}
+            </span>
+            ${isPrimary ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-600 text-white">ผู้ใช้งานหลัก</span>' : ''}
+          </div>
+          <div class="flex items-center gap-1">
+            ${!isPrimary ? `
+              <button type="button" onclick="setPrimaryUserInModal(${idx})" title="ตั้งเป็นผู้ใช้งานหลัก"
+                class="px-2 py-1 text-[11px] font-medium text-sky-600 hover:bg-sky-100 rounded-lg transition">
+                ตั้งเป็นหลัก
+              </button>
+            ` : ''}
+            <button type="button" onclick="removeUserInModal(${idx})" title="ลบรายชื่อ"
+              class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      lucide.createIcons();
+    }
+
+    function saveUsersFromModal() {
+      if (!activeUserModalAccountId) return;
+    async function saveUsersFromModal() {
+      if (!activeUserModalAccountId) return;
+      showLoader('กำลังอัปเดตรายชื่อผู้ใช้งาน...');
+      try {
+        const res = await callBackend('updateAccountUsers', [activeUserModalAccountId, activeUserModalList]);
+        hideLoader();
+        if (res.success) {
+          closeUsersModal();
+          showToast(res.message, 'success');
+          fetchAccounts(false);
+        } else {
+          showToast(res.message, 'error');
+        }
+      } catch (err) {
+        hideLoader();
+        showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
+      }
+    }
+
+    // ==================== UTILITIES ====================
+    function showLoader(text = 'กำลังประมวลผล...') {
+      document.getElementById('loader-text').textContent = text;
+      const loader = document.getElementById('global-loader');
+      loader.classList.remove('hidden');
+      loader.classList.add('flex');
+    }
+
+    function hideLoader() {
+      const loader = document.getElementById('global-loader');
+      loader.classList.add('hidden');
+      loader.classList.remove('flex');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      const icons = {
+        success: 'check-circle',
+        error: 'alert-circle',
+        info: 'info'
+      };
+
+      toast.className = `${styles[type] || styles.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 pointer-events-auto transition-all duration-300 translate-y-2 opacity-0`;
+      toast.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeJs(str) {
+      if (!str) return '';
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
